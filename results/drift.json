@@ -1,0 +1,81 @@
+{
+  "wear_start": "2026-11-13 12:00:00",
+  "drift_alarm": "2026-11-14 23:59:00",
+  "alarm_delay_h": 35.983333333333334,
+  "change_point_estimate": "2026-11-14 10:59:00",
+  "change_point_error_h": 22.983333333333334,
+  "new_edges": [
+    [
+      "bearing_temp",
+      "failure"
+    ]
+  ],
+  "edge_detected": "2026-11-16 23:59:00",
+  "edge_delay_h": 83.98333333333333,
+  "false_alarm_before_wear": false,
+  "versions": [
+    {
+      "time": "2026-11-07 23:59:00",
+      "label": "v1 commissioning graph",
+      "trip_causes": [
+        "pressure"
+      ]
+    },
+    {
+      "time": "2026-11-16 23:59:00",
+      "label": "v2: added bearing_temp -> trip",
+      "trip_causes": [
+        "bearing_temp",
+        "pressure"
+      ]
+    }
+  ],
+  "true_risk_now": 0.3481761235561557,
+  "old_twin": {
+    "predicted_risk_now": 0.1497,
+    "predicted_risk_coolant_90": 0.1486588995606169,
+    "best_fix": {
+      "control": "valve",
+      "current": 55.0,
+      "proposed": 55.3125,
+      "change": 0.3125,
+      "change_pct": 0.5682,
+      "risk": 0.1468,
+      "risk_lo": 0.116,
+      "risk_hi": 0.1619,
+      "cost": 0.3125,
+      "feasible": true,
+      "note": "reaches target",
+      "unit": "% open"
+    },
+    "best_fix_true_risk": 0.34309321453033914,
+    "trip_causes": [
+      "pressure"
+    ]
+  },
+  "updated_twin": {
+    "predicted_risk_now": 0.4036,
+    "predicted_risk_coolant_90": 0.18757748567557525,
+    "best_fix": {
+      "control": "valve",
+      "current": 55.0,
+      "proposed": 72.1875,
+      "change": 17.1875,
+      "change_pct": 31.25,
+      "risk": 0.1796,
+      "risk_lo": 0.1524,
+      "risk_hi": 0.1974,
+      "cost": 17.1875,
+      "feasible": true,
+      "note": "reaches target",
+      "unit": "% open"
+    },
+    "best_fix_true_risk": 0.14704835900435198,
+    "trip_causes": [
+      "bearing_temp",
+      "pressure"
+    ]
+  },
+  "true_risk_coolant_90": 0.19929930597927314,
+  "runtime_s": 25.49963239999488
+}

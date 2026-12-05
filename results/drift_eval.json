@@ -1,0 +1,110 @@
+{
+  "summary": {
+    "plants": 6,
+    "false_alarms": 1,
+    "alarm_h_median": 12.983333333333334,
+    "change_point_abs_err_h_median": 5.0,
+    "new_cause_found": 5,
+    "new_cause_h_median": 69.98333333333333,
+    "false_edges": 1,
+    "risk_err_old_pts": 18.772898186228222,
+    "risk_err_new_pts": 7.998821379673172
+  },
+  "per_plant": [
+    {
+      "seed": 21,
+      "alarm_h": 45.983333333333334,
+      "change_point_err_h": -0.016666666666666666,
+      "false_alarm": false,
+      "added": [
+        "bearing_temp"
+      ],
+      "temp_found": true,
+      "temp_found_h": 69.98333333333333,
+      "false_edges": [],
+      "true_risk": 0.3294837855290309,
+      "old_risk": 0.17648540169097704,
+      "new_risk": 0.41486252436068716
+    },
+    {
+      "seed": 22,
+      "alarm_h": 6.983333333333333,
+      "change_point_err_h": -61.016666666666666,
+      "false_alarm": false,
+      "added": [
+        "pressure"
+      ],
+      "temp_found": false,
+      "temp_found_h": null,
+      "false_edges": [],
+      "true_risk": 0.41711031382937025,
+      "old_risk": 0.22924814704246066,
+      "new_risk": 0.2693303423146117
+    },
+    {
+      "seed": 23,
+      "alarm_h": 6.983333333333333,
+      "change_point_err_h": 2.9833333333333334,
+      "false_alarm": false,
+      "added": [
+        "bearing_temp",
+        "current",
+        "vibration"
+      ],
+      "temp_found": true,
+      "temp_found_h": 36.983333333333334,
+      "false_edges": [
+        "current"
+      ],
+      "true_risk": 0.3917324947163485,
+      "old_risk": 0.16815963256135744,
+      "new_risk": 0.4574290070278087
+    },
+    {
+      "seed": 24,
+      "alarm_h": -44.016666666666666,
+      "change_point_err_h": -73.01666666666667,
+      "false_alarm": true,
+      "added": [
+        "bearing_temp"
+      ],
+      "temp_found": true,
+      "temp_found_h": 99.98333333333333,
+      "false_edges": [],
+      "true_risk": 0.41232853084168253,
+      "old_risk": 0.1821676706592244,
+      "new_risk": 0.4890881279244582
+    },
+    {
+      "seed": 25,
+      "alarm_h": 18.983333333333334,
+      "change_point_err_h": -7.016666666666667,
+      "false_alarm": false,
+      "added": [
+        "bearing_temp",
+        "vibration"
+      ],
+      "temp_found": true,
+      "temp_found_h": 36.983333333333334,
+      "false_edges": [],
+      "true_risk": 0.33768018097531194,
+      "old_risk": 0.18470329905068023,
+      "new_risk": 0.39229805055239597
+    },
+    {
+      "seed": 26,
+      "alarm_h": 39.983333333333334,
+      "change_point_err_h": -0.016666666666666666,
+      "false_alarm": false,
+      "added": [
+        "bearing_temp"
+      ],
+      "temp_found": true,
+      "temp_found_h": 117.98333333333333,
+      "false_edges": [],
+      "true_risk": 0.36154952179636557,
+      "old_risk": 0.18274678550971674,
+      "new_risk": 0.4112461152590212
+    }
+  ]
+}

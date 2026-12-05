@@ -35,6 +35,7 @@ class Edge:
     strength: float          # partial correlation at the best lag (signed)
     p_value: float
     confidence: float = 1.0  # stability across data chunks (0..1)
+    verified: str | None = None  # "confirmed" / "rejected" by an intervention experiment
 
     def as_dict(self):
         return self.__dict__.copy()

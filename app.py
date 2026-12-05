@@ -58,7 +58,7 @@ st.caption("Finds **why** the pump line is heading for a trip, tests what-if cha
            "digital twin, and recommends the smallest safe fix.")
 
 tabs = st.tabs(["1 · Status", "2 · Causal graph", "3 · What-if", "4 · Smallest fix",
-                "5 · Ask the investigator", "6 · Evaluation"])
+                "5 · Ask the investigator", "6 · Evaluation", "7 · Experiments", "8 · Graph over time"])
 
 
 # ------------------------------------------------------------------ 1. status
@@ -277,3 +277,116 @@ with tabs[5]:
         st.info("Run  python scripts/run_eval.py --seeds 5  to score the engine against the known truth.")
     st.caption(f"This session: ingest {timings['ingest_s']:.2f}s · discovery {timings['discovery_s']:.1f}s "
                f"(cached) · fit {timings['fit_s']:.1f}s")
+
+
+# ------------------------------------------------------------ 7. experiments
+with tabs[6]:
+    from causaltwin.experiments import analyse, design, run_on_plant, uncertain_edges
+
+    st.write("Passive data can only show that things **move together**. To prove that changing X changes Y, "
+             "the engine **plans a small, safe, randomised step test**, runs it, and lets the result overrule "
+             "the passive evidence.")
+    unc = uncertain_edges(graph)
+    checks = [("valve", "pressure"), ("coolant", "bearing_temp")]
+    st.write(f"**Uncertain edges from passive data:** {', '.join(f'{s} → {t}' for s, t in unc) or 'none'}  ·  "
+             f"**Checks of trusted edges:** {', '.join(f'{s} → {t}' for s, t in checks)}")
+    if truth is None:
+        st.info("Needs the plant simulator (data/truth.pkl) to run tests.")
+    elif st.button("Plan and run the experiments", type="primary") or "exp" in st.session_state:
+        if "exp" not in st.session_state:
+            rec0 = recommend(twin, obs, target=0.20, horizon=HORIZON)
+            safe_pt = {rec0["best"]["control"]: rec0["best"]["proposed"]} if rec0["best"] else {}
+            out = []
+            with st.spinner("Designing tests with the twin and running them on the plant..."):
+                for i, (s_, t_) in enumerate(unc + checks):
+                    plan = design(twin, obs, s_, t_, safe_pt, seed=i + 1)
+                    out.append(analyse(plan, run_on_plant(plan, truth.iloc[-1], seed=i + 1)))
+            st.session_state.exp = (safe_pt, out)
+        safe_pt, out = st.session_state.exp
+        st.caption(f"All tests run at the safe operating point from tab 4 ({safe_pt}). Each test: 12 blocks × 40 min "
+                   "(one 8-hour shift), random high/low order, analysed with a drift-adjusted regression.")
+        icon = {"rejected": "❌", "explained by known path": "↪️"}
+        st.dataframe(pd.DataFrame([{**{"": icon.get(r.verdict, "✅")}, **r.as_dict(),
+                                    "safety check": r.plan.reason} for r in out]),
+                     hide_index=True, width="stretch")
+        pick = st.selectbox("Show test", [f"{r.plan.source} → {r.plan.target}" for r in out])
+        r = out[[f"{x.plan.source} → {x.plan.target}" for x in out].index(pick)]
+        d = r.data.reset_index(drop=True)
+        fig = go.Figure()
+        fig.add_scatter(x=d.index, y=d[r.plan.target], name=f"{r.plan.target} ({UNITS[r.plan.target]})",
+                        mode="lines")
+        for b, g in d[d["block"] >= 0].groupby("block"):
+            fig.add_vrect(x0=g.index[0], x1=g.index[-1], line_width=0, opacity=0.12,
+                          fillcolor="#E07A2E" if g["level"].iloc[0] == "high" else "#2F6BD0")
+        fig.update_layout(height=320, margin=dict(l=10, r=10, t=30, b=10), xaxis_title="minutes",
+                          title=f"{pick}: orange = {r.plan.source} high ({r.plan.high:g}), "
+                                f"blue = low ({r.plan.low:g}) → {r.verdict}")
+        st.plotly_chart(fig, width="stretch")
+        st.info("✅ confirmed · ❌ rejected (passive data was fooled) · ↪️ real effect, but fully explained by a "
+                "path already in the graph, so no extra edge is added.")
+
+
+# ------------------------------------------------------- 8. graph over time
+@st.cache_resource(show_spinner="Loading the seal-wear scenario...")
+def load_drift():
+    import pickle
+    from causaltwin.ingest import load_plant_data
+    d = DATA / "drift"
+    if not (d / "dynamic.pkl").exists():
+        return None
+    dobs, _ = load_plant_data(d / "sensors.csv", d / "events.csv")
+    return (dobs, pickle.loads((d / "dynamic.pkl").read_bytes()), pickle.loads((d / "twins.pkl").read_bytes()),
+            pd.read_pickle(d / "truth.pkl"), pickle.loads((d / "params.pkl").read_bytes()))
+
+
+with tabs[7]:
+    dr = load_drift()
+    if dr is None:
+        st.info("Run  python scripts/run_drift.py  to create the seal-wear scenario.")
+    else:
+        dobs, res, twins, dtruth, dparams = dr
+        st.write("**A second plant, 21 days.** On day 12.5 the seal starts to wear (the engine is not told). "
+                 "From then on, a hot bearing **really does** cause trips. Can the twin notice that its causal "
+                 "picture is out of date, find the new cause, and change its advice?")
+        mon = res.monitor.copy()
+        mon["day"] = mon["time"].dt.floor("12h")
+        g12 = mon.groupby("day").agg(observed=("observed", "sum"), expected=("expected", "sum"),
+                                     cusum=("cusum", "max")).reset_index()
+        fig = go.Figure()
+        fig.add_bar(x=g12["day"], y=g12["observed"], name="trips observed (per 12 h)", marker_color="#8a8f98")
+        fig.add_scatter(x=g12["day"], y=g12["expected"], name="trips the twin expected", mode="lines+markers",
+                        line=dict(color="#2F6BD0"))
+        fig.add_scatter(x=mon["time"], y=mon["cusum"], name="drift evidence (CUSUM)", yaxis="y2",
+                        line=dict(color="#E07A2E"))
+        wear_t = dobs.index[dparams.wear_at]
+        marks = [(wear_t, "true wear start (hidden)", "#8a8f98"), (res.change_point, "change point (estimated)",
+                 "#E07A2E"), (res.alarm_time, "drift alarm", "#d64545"),
+                 (res.detected_time, "new cause confirmed", "#1f9d74")]
+        for t_, label, col in marks:
+            if t_ is not None:
+                fig.add_vline(x=t_, line_color=col, line_dash="dot")
+                fig.add_annotation(x=t_, y=1.02, yref="paper", text=label, showarrow=False,
+                                   font=dict(color=col, size=11), textangle=-20)
+        fig.update_layout(height=380, margin=dict(l=10, r=10, t=50, b=10),
+                          yaxis=dict(title="trips"), yaxis2=dict(title="CUSUM", overlaying="y", side="right"))
+        st.plotly_chart(fig, width="stretch")
+        cols = st.columns(len(res.versions))
+        for c, v in zip(cols, res.versions):
+            c.markdown(f"**{v['label']}**  \n{v['time']}  \ntrip causes: **{', '.join(v['trip_causes'])}**")
+        old, new = twins["old"], twins["new"]
+        tb = true_risk(dtruth, params=dparams, horizon=HORIZON)
+        tc = true_risk(dtruth, {"coolant": 90}, params=dparams, horizon=HORIZON)
+        ro, rn = old.what_if(dobs, horizon=HORIZON), new.what_if(dobs, horizon=HORIZON)
+        co, cn = old.what_if(dobs, {"coolant": 90}, horizon=HORIZON), new.what_if(dobs, {"coolant": 90}, horizon=HORIZON)
+        st.dataframe(pd.DataFrame([
+            {"": "Trip risk now", "old twin": f"{100 * ro.mean:.0f}%", "updated twin": f"{100 * rn.mean:.0f}%",
+             "real plant": f"{100 * tb:.0f}%"},
+            {"": "Risk if coolant → 90 L/min", "old twin": f"{100 * co.mean:.0f}%",
+             "updated twin": f"{100 * cn.mean:.0f}%", "real plant": f"{100 * tc:.0f}%"},
+        ]), hide_index=True, width="stretch")
+        st.success("After the wear, cooling the bearing **does** help, and only the updated twin knows it. "
+                   "The causal graph is not fixed: CausalTwin keeps it up to date.")
+        ev2 = ROOT / "results" / "drift_eval.md"
+        if ev2.exists():
+            with st.expander("Scored on 6 unseen plants"):
+                st.markdown(ev2.read_text(encoding="utf-8"))

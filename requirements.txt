@@ -11,6 +11,10 @@ tigramite==5.2.10.1
 streamlit==1.68.0
 plotly==7.2.0
 
+# REST API
+fastapi==0.165.1
+uvicorn==0.55.0
+
 # Investigator agent (LLM only plans tool calls and explains; never does the causal math)
 langgraph==1.2.25
 langchain-groq==1.2.1
@@ -19,3 +23,4 @@ python-dotenv==1.2.4
 
 # Tests
 pytest==9.2.0
+httpx==0.29.0

@@ -46,6 +46,9 @@ TRUE_EDGES = {
     ("current", "bearing_temp"), ("ambient", "bearing_temp"), ("coolant", "bearing_temp"),
     ("pressure", "failure"), ("vibration", "failure"),
 }
+# After seal wear the lubricant film becomes temperature-sensitive:
+# the bearing temperature turns from a symptom into a REAL cause of trips.
+TRUE_EDGES_AFTER_WEAR = TRUE_EDGES | {("bearing_temp", "failure")}
 
 
 @dataclass
@@ -55,6 +58,9 @@ class Params:
     logit0: float = -6.4      # baseline per-minute trip log-odds
     b_p: float = 0.085        # log-odds per bar above p_ref
     b_v: float = 0.9          # log-odds per mm/s above v_ref
+    wear_at: int | None = None  # minute when seal wear starts (None = healthy plant)
+    b_t: float = 0.10         # after wear: log-odds per degC above t_ref
+    t_ref: float = 62.0       # a worn seal raises trip odds above ~60 degC: more trips overall, worst when hot
     noise: dict = field(default_factory=lambda: {
         "load": 1.2, "ambient": 0.25, "speed": 0.5, "current": 1.0,
         "pressure": 1.2, "vibration": 0.15, "bearing_temp": 0.3,
@@ -83,8 +89,10 @@ def step(prev: dict, t: int | np.ndarray, p: Params, rng: np.random.Generator, n
     out["vibration"] = 0.4 * prev["vibration"] + 0.6 * v_eq + e["vibration"]
     t_eq = 1.0 * prev["current"] + 0.3 * prev["ambient"] - 0.15 * prev["coolant"] + 7.0
     out["bearing_temp"] = 0.9 * prev["bearing_temp"] + 0.1 * t_eq + e["bearing_temp"]
-    out["hazard"] = _sigmoid(p.logit0 + p.b_p * (prev["pressure"] - p.p_ref)
-                             + p.b_v * (prev["vibration"] - p.v_ref))
+    logit = p.logit0 + p.b_p * (prev["pressure"] - p.p_ref) + p.b_v * (prev["vibration"] - p.v_ref)
+    if p.wear_at is not None:
+        logit = logit + np.where(np.asarray(t) >= p.wear_at, p.b_t * (prev["bearing_temp"] - p.t_ref), 0.0)
+    out["hazard"] = _sigmoid(logit)
     out["failure"] = (rng.random(n) < out["hazard"]).astype(float)
     for c in CONTROLS:
         out[c] = prev[c]
