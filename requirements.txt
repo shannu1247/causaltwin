@@ -1,0 +1,21 @@
+# Core numerics
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+scikit-learn==1.9.1
+
+# Causal discovery (PCMCI)
+tigramite==5.2.10.1
+
+# Dashboard
+streamlit==1.68.0
+plotly==7.2.0
+
+# Investigator agent (LLM only plans tool calls and explains; never does the causal math)
+langgraph==1.2.25
+langchain-groq==1.2.1
+langchain-core==1.9.1
+python-dotenv==1.2.4
+
+# Tests
+pytest==9.2.0

@@ -1,0 +1,50 @@
+[
+  {
+    "question": "The bearing is running hot. Is that why the line might trip?",
+    "answer": "The bearing\u2011temperature sensor shows a moderate correlation with trips (0.39) but **is not a causal driver** \u2013 there are no causal paths from bearing\u202ftemp to a line failure. The hot bearing is being pushed up by low coolant and high motor current, not by an operator setpoint. So the bearing heat itself is not why the line might trip.",
+    "tools_used": [
+      "explain_variable"
+    ],
+    "llm_calls": 2,
+    "tokens": {
+      "input_tokens": 1356,
+      "output_tokens": 235,
+      "total_tokens": 1591
+    },
+    "latency_s": 1.63,
+    "model": "openai/gpt-oss-120b",
+    "scenario": "Root cause (why?)"
+  },
+  {
+    "question": "What happens to the trip risk if I open the valve to 75%?",
+    "answer": "Opening the valve to\u202f75\u202f% changes the predicted trip risk for the next hour from  \n\n- **Before:**\u202f0.644\u202f(90\u202f% range\u202f0.612\u202f\u2013\u202f0.695)  \n\nto  \n\n- **After:**\u202f0.212\u202f(90\u202f% range\u202f0.170\u202f\u2013\u202f0.282).  \n\nRisk drops by about\u202f43\u202fpercentage points.",
+    "tools_used": [
+      "what_if"
+    ],
+    "llm_calls": 2,
+    "tokens": {
+      "input_tokens": 1380,
+      "output_tokens": 233,
+      "total_tokens": 1613
+    },
+    "latency_s": 2.83,
+    "model": "openai/gpt-oss-120b",
+    "scenario": "What-if"
+  },
+  {
+    "question": "What is the smallest safe change to get the trip risk under 20%? Which levers won't help?",
+    "answer": "**Smallest safe change (safe\u2011mode, upper\u201190\u202f%\u202f<\u202f20\u202f%):**  \n- **Speed set\u2011point** \u2013 lower from **90\u202f%** to **\u2248\u202f82.6\u202f%** (\u20117.38\u202fpp, \u20138.2\u202f%).  \n  - Predicted next\u2011hour trip risk: **16.7\u202f%** (90\u202f% CI\u202f13.7\u202f%\u202f\u2013\u202f19.6\u202f%).  \n  - Cost \u2248\u202f29.5\u202fcost\u2011units (cheapest of the feasible options).\n\n**Levers that won\u2019t help:**  \n- **Coolant flow** \u2013 even a 15\u202fL/min change has\u202f+0.0\u202fpts effect on risk; it cannot bring risk below 20\u202f%.  \n\n(Valve adjustment can also meet the target (\u2248\u202f83\u202f% open, risk\u202f\u2248\u202f14\u202f%) but costs more, so it isn\u2019t the smallest change.)",
+    "tools_used": [
+      "recommend_fix"
+    ],
+    "llm_calls": 2,
+    "tokens": {
+      "input_tokens": 1750,
+      "output_tokens": 456,
+      "total_tokens": 2206
+    },
+    "latency_s": 14.98,
+    "model": "openai/gpt-oss-120b",
+    "scenario": "Smallest fix"
+  }
+]
